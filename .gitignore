@@ -1,0 +1,7 @@
+# Machine-specific settings (database password, base URL)
+config/config.local.php
+# Editors and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
