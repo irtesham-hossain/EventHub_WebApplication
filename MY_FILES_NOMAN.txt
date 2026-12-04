@@ -1,0 +1,26 @@
+Md. Noman Paloan (2420957): Feature 6 Rotating-code check-in, 7 Verified record and certificates, student and public pages.
+PUSH THIRD (or in parallel with Maliha): clone the repo, copy these in, push on branch feature/noman and open a pull request.
+Course topic: CRUD operations using JavaScript and MySQL.
+
+Unzip so the files land in the same folders inside C:\xampp\htdocs\eventhub.
+Only edit your own files. Full steps: docs/TEAM.md (in Noman's zip and on main after merge).
+
+Files:
+api/checkin.php
+api/notifications.php
+api/records.php
+assets/js/screen.js
+assets/js/student-home.js
+assets/js/student-record.js
+assets/js/verify.js
+docs/TEAM.md
+docs/TEST_CASES.md
+includes/features/checkin.php
+includes/features/records.php
+login.php
+logout.php
+organizer/screen.php
+register.php
+student/home.php
+student/record.php
+verify.php
