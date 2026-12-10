@@ -13,6 +13,7 @@
  *            4. Saving locks the venue row (SELECT ... FOR UPDATE) inside a
  *               transaction and checks again, so two organizers clicking at
  *               the same moment cannot both get the room.
+ *            5. Online events (feature 11) have no room, so nothing is locked.
  * Storage    venues, events.venue_id
  * Output     "free" / clash with the booked event, a ranked room list
  */
@@ -92,10 +93,14 @@ function save_event_locked(array $f, int $eventId, int $organizerId): array
     $pdo->beginTransaction();
     try {
         // 1. Lock the venue row. A second booking for this venue waits here.
-        $pdo->prepare('SELECT venue_id FROM venues WHERE venue_id = ? FOR UPDATE')->execute([$f['venue_id']]);
+        //    Online events have no venue and skip steps 1 and 2.
+        $clash = null;
+        if (!empty($f['venue_id'])) {
+            $pdo->prepare('SELECT venue_id FROM venues WHERE venue_id = ? FOR UPDATE')->execute([$f['venue_id']]);
 
-        // 2. Check again inside the lock.
-        $clash = venue_clash((int)$f['venue_id'], $f['event_date'], $f['start_time'], $f['end_time'], $eventId);
+            // 2. Check again inside the lock.
+            $clash = venue_clash((int)$f['venue_id'], $f['event_date'], $f['start_time'], $f['end_time'], $eventId);
+        }
         if ($clash) {
             $pdo->rollBack();
             return ['ok' => false, 'clash' => $clash];
@@ -103,7 +108,8 @@ function save_event_locked(array $f, int $eventId, int $organizerId): array
 
         // 3. Save.
         $cols = ['title', 'description', 'category', 'target_department', 'target_sem_min', 'target_sem_max',
-                 'event_date', 'start_time', 'end_time', 'venue_id', 'seats', 'reg_limit', 'forecast_rate', 'has_guest'];
+                 'event_date', 'start_time', 'end_time', 'venue_id', 'seats', 'reg_limit', 'forecast_rate', 'has_guest',
+                 'mode', 'online_provider', 'meeting_url'];
         $values = array_map(fn($c) => $f[$c], $cols);
         if ($eventId > 0) {
             $set = implode(', ', array_map(fn($c) => "$c = ?", $cols));

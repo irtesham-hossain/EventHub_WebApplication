@@ -29,6 +29,7 @@ async function loadNext() {
             h('div', { class: 'eh-row', style: 'position:relative' },
                 h('span', { class: 'eh-chip' }, next.month), h('span', { class: 'eh-chip' }, next.time),
                 h('span', { class: 'eh-chip' }, next.venue),
+                next.online && next.my_status === 'registered' ? h('a', { class: 'eh-btn eh-btn--mint eh-btn--sm', href: document.body.dataset.baseUrl + '/live.php?event_id=' + next.event_id }, 'Join online room') : null,
                 next.checkin_open ? h('span', { class: 'eh-chip', style: 'background:#FF6B1A;color:#0D0D0D' }, 'Check-in is open') : null,
                 h('button', { class: 'eh-btn eh-btn--ghost eh-btn--sm', onclick: () => cancel(next) }, 'Cancel my place'))
         );

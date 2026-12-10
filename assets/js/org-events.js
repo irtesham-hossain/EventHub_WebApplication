@@ -29,6 +29,13 @@ function card(ev) {
     }
     if (['approved', 'completed'].includes(ev.status)) {
         actions.push(h('button', { class: 'eh-btn eh-btn--sm', onclick: () => people(ev) }, 'Registrations'));
+        actions.push(h('a', { class: 'eh-btn eh-btn--sm', href: base + '/organizer/certificates.php?event_id=' + ev.event_id }, 'Certificates'));
+    }
+    if (ev.status !== 'cancelled') {
+        actions.push(h('a', { class: 'eh-btn eh-btn--sm', href: base + '/organizer/materials.php?event_id=' + ev.event_id }, 'Materials'));
+    }
+    if (ev.mode === 'online' && ['approved', 'completed'].includes(ev.status)) {
+        actions.push(h('a', { class: 'eh-btn eh-btn--sm eh-btn--mint', href: base + '/live.php?event_id=' + ev.event_id }, 'Online room'));
     }
     if (ev.status === 'approved') {
         actions.push(h('button', { class: 'eh-btn eh-btn--sm', onclick: (e) => refresh(ev, e.target) }, 'Recalculate forecast'));
@@ -40,7 +47,8 @@ function card(ev) {
     }
     const back = ev.route.find((s) => s.status === 'sent_back');
     return h('article', { class: 'eh-tile eh-card' + (ev.status === 'approved' ? ' eh-tile--outline' : '') },
-        h('div', { class: 'd-flex justify-content-between gap-2' }, h('span', { class: 'eh-tag ' + cls }, label), h('span', { class: 'eh-tag' }, ev.category)),
+        h('div', { class: 'd-flex justify-content-between gap-2' }, h('span', { class: 'eh-tag ' + cls }, label),
+            h('span', { class: 'd-flex gap-1' }, ev.mode === 'online' ? h('span', { class: 'eh-tag eh-tag--blue' }, 'Online') : null, h('span', { class: 'eh-tag' }, ev.category))),
         h('h2', { class: 'h5 fw-bold m-0' }, ev.title),
         h('div', { class: 'small eh-muted' }, ev.date_label + ' · ' + ev.time + ' · ' + (ev.venue || 'No room')),
         h('div', { class: 'eh-row small' },

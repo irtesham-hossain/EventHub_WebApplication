@@ -8,9 +8,10 @@
 -- For shared hosting: create the database in the host's control panel,
 -- open it in phpMyAdmin, then import this file. It replaces existing tables.
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS notifications, certificates, shift_assignments, shift_offers, shifts, checkins,
+DROP TABLE IF EXISTS live_messages, online_attendance, cert_reviews, event_materials,
+  notifications, certificates, shift_assignments, shift_offers, shifts, checkins,
   registrations, approval_steps, approval_rules, events, venues, exam_blocks, class_sessions,
-  student_sessions, sections, users;
+  student_sections, sections, users;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------- People ----------------------------------------------------
@@ -87,7 +88,10 @@ CREATE TABLE events (
     event_date        DATE NOT NULL,
     start_time        TIME NOT NULL,
     end_time          TIME NOT NULL,
-    venue_id          INT DEFAULT NULL,
+    venue_id          INT DEFAULT NULL,           -- NULL for online events
+    mode              ENUM('in_person','online') NOT NULL DEFAULT 'in_person',      -- feature 11
+    online_provider   ENUM('youtube','jitsi','link') DEFAULT NULL,
+    meeting_url       VARCHAR(300) DEFAULT NULL,
     seats             INT NOT NULL,               -- people the room should hold
     reg_limit         INT NOT NULL,               -- registrations allowed (feature 5)
     forecast_rate     DECIMAL(4,3) NOT NULL DEFAULT 0.700,
@@ -95,6 +99,9 @@ CREATE TABLE events (
     status            ENUM('draft','pending','approved','sent_back','cancelled','completed') NOT NULL DEFAULT 'draft',
     checkin_secret    VARCHAR(64) NOT NULL,
     checkin_state     ENUM('not_started','open','closed') NOT NULL DEFAULT 'not_started',
+    cert_rule         ENUM('checkin','evaluated') NOT NULL DEFAULT 'checkin',     -- feature 10
+    cert_min_attendance INT NOT NULL DEFAULT 75,
+    cert_min_score    INT DEFAULT NULL,
     created_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_event_org FOREIGN KEY (organizer_id) REFERENCES users(user_id) ON DELETE CASCADE,
     CONSTRAINT fk_event_venue FOREIGN KEY (venue_id) REFERENCES venues(venue_id) ON DELETE RESTRICT,
@@ -198,6 +205,63 @@ CREATE TABLE certificates (
     UNIQUE KEY uq_cert (event_id, user_id),
     CONSTRAINT fk_cert_event FOREIGN KEY (event_id) REFERENCES events(event_id) ON DELETE CASCADE,
     CONSTRAINT fk_cert_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ---------- Workshop materials (feature 9) ----------------------------
+CREATE TABLE IF NOT EXISTS event_materials (
+    material_id  INT AUTO_INCREMENT PRIMARY KEY,
+    event_id     INT NOT NULL,
+    uploaded_by  INT NOT NULL,
+    title        VARCHAR(150) NOT NULL,
+    kind         ENUM('file','link') NOT NULL,
+    file_name    VARCHAR(200) DEFAULT NULL,     -- name the student sees when downloading
+    stored_name  VARCHAR(80) DEFAULT NULL,      -- random name on disk, never the uploaded name
+    size_bytes   INT DEFAULT NULL,
+    url          VARCHAR(500) DEFAULT NULL,
+    visibility   ENUM('registered','attended') NOT NULL DEFAULT 'registered',
+    downloads    INT NOT NULL DEFAULT 0,
+    created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_mat_event FOREIGN KEY (event_id) REFERENCES events(event_id) ON DELETE CASCADE,
+    CONSTRAINT fk_mat_user FOREIGN KEY (uploaded_by) REFERENCES users(user_id) ON DELETE CASCADE,
+    INDEX idx_mat_event (event_id)
+) ENGINE=InnoDB;
+
+-- ---------- Certificate evaluation (feature 10) -----------------------
+CREATE TABLE IF NOT EXISTS cert_reviews (
+    event_id     INT NOT NULL,
+    user_id      INT NOT NULL,
+    score        INT DEFAULT NULL,              -- 0-100 from a quiz or assignment, optional
+    decision     ENUM('auto','approve','deny') NOT NULL DEFAULT 'auto',
+    note         VARCHAR(200) DEFAULT NULL,
+    reviewed_by  INT DEFAULT NULL,
+    reviewed_at  DATETIME DEFAULT NULL,
+    PRIMARY KEY (event_id, user_id),
+    CONSTRAINT fk_rev_event FOREIGN KEY (event_id) REFERENCES events(event_id) ON DELETE CASCADE,
+    CONSTRAINT fk_rev_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ---------- Online live room (feature 11) -----------------------------
+CREATE TABLE IF NOT EXISTS online_attendance (
+    event_id    INT NOT NULL,
+    user_id     INT NOT NULL,
+    first_seen  DATETIME NOT NULL,
+    last_seen   DATETIME NOT NULL,
+    seconds     INT NOT NULL DEFAULT 0,         -- time actually watching / in the call during the event
+    PRIMARY KEY (event_id, user_id),
+    CONSTRAINT fk_oa_event FOREIGN KEY (event_id) REFERENCES events(event_id) ON DELETE CASCADE,
+    CONSTRAINT fk_oa_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS live_messages (
+    message_id   INT AUTO_INCREMENT PRIMARY KEY,
+    event_id     INT NOT NULL,
+    user_id      INT NOT NULL,
+    body         VARCHAR(500) NOT NULL,
+    is_question  INT NOT NULL DEFAULT 0,
+    created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_lm_event FOREIGN KEY (event_id) REFERENCES events(event_id) ON DELETE CASCADE,
+    CONSTRAINT fk_lm_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    INDEX idx_lm_event (event_id, message_id)
 ) ENGINE=InnoDB;
 
 -- ---------- Notifications (reminders, escalations, promotions) --------
@@ -2314,6 +2378,61 @@ INSERT INTO shift_assignments (shift_id, user_id) VALUES
 INSERT INTO notifications (user_id, message) VALUES
 (9, 'Reminder: Intro to Git workshop is tomorrow at 2:40 PM in Lab 5024.'),
 (2, 'Overdue: "Intra-IUB programming contest" has waited more than 24 hours for your approval.');
+
+-- ---------- Online workshops, materials, certificate review (features 9-11)
+-- 18: upcoming online workshop streamed on YouTube, with materials.
+-- 19: finished online workshop whose certificates wait for the organizer's review
+--     (attendance from the live room, quiz scores, 75% attendance and 60 marks needed).
+INSERT INTO events (event_id, organizer_id, title, description, category, target_department, target_sem_min, target_sem_max, event_date, start_time, end_time, venue_id, mode, online_provider, meeting_url, seats, reg_limit, forecast_rate, has_guest, status, checkin_secret, checkin_state, cert_rule, cert_min_attendance, cert_min_score) VALUES
+(18, 6, 'Online: Docker in one afternoon', 'Live online workshop. Install Docker before it starts; the guide is in the materials.', 'Workshop', NULL, 1, 12, DATE_ADD(CURDATE(), INTERVAL 2 DAY), '15:00:00', '17:00:00', NULL, 'online', 'youtube', 'https://www.youtube.com/watch?v=Gjnup-PuquQ', 150, 200, 0.72, 0, 'approved', 'a8f3c2d17e9b4a6f0c5d8e2b1a7f9c34', 'not_started', 'evaluated', 75, NULL),
+(19, 6, 'Online: SQL basics workshop', 'Live online workshop with a short quiz at the end.', 'Workshop', 'CSE', 1, 12, DATE_SUB(CURDATE(), INTERVAL 4 DAY), '14:00:00', '16:00:00', NULL, 'online', 'youtube', 'https://www.youtube.com/watch?v=HXV3zeQKqGY', 100, 130, 0.72, 0, 'completed', '5e1b9d7c3a2f4e8b6d0c9a1f7e3b5d28', 'closed', 'evaluated', 75, 60);
+
+INSERT INTO approval_steps (event_id, step_order, approver_type, reason, status, due_at, reminded_at, escalated_at, decided_by, decided_at, note) VALUES
+(18, 1, 'advisor', 'Every club event', 'approved', NULL, NULL, NULL, 2, DATE_SUB(NOW(), INTERVAL 6 DAY), NULL),
+(18, 2, 'dosa', 'Every club event', 'approved', NULL, NULL, NULL, 3, DATE_SUB(NOW(), INTERVAL 5 DAY), NULL),
+(19, 1, 'advisor', 'Every club event', 'approved', NULL, NULL, NULL, 2, DATE_SUB(NOW(), INTERVAL 12 DAY), NULL),
+(19, 2, 'dosa', 'Every club event', 'approved', NULL, NULL, NULL, 3, DATE_SUB(NOW(), INTERVAL 11 DAY), NULL);
+
+INSERT INTO registrations (event_id, user_id, status, created_at) VALUES
+(18, 9, 'registered', DATE_SUB(NOW(), INTERVAL 3 DAY)),
+(18, 10, 'registered', DATE_SUB(NOW(), INTERVAL 3 DAY)),
+(18, 11, 'registered', DATE_SUB(NOW(), INTERVAL 2 DAY)),
+(18, 12, 'registered', DATE_SUB(NOW(), INTERVAL 2 DAY)),
+(19, 9, 'registered', DATE_SUB(NOW(), INTERVAL 9 DAY)),
+(19, 10, 'registered', DATE_SUB(NOW(), INTERVAL 9 DAY)),
+(19, 11, 'registered', DATE_SUB(NOW(), INTERVAL 9 DAY)),
+(19, 13, 'registered', DATE_SUB(NOW(), INTERVAL 8 DAY)),
+(19, 17, 'registered', DATE_SUB(NOW(), INTERVAL 8 DAY)),
+(19, 21, 'registered', DATE_SUB(NOW(), INTERVAL 7 DAY)),
+(19, 24, 'registered', DATE_SUB(NOW(), INTERVAL 7 DAY)),
+(19, 26, 'registered', DATE_SUB(NOW(), INTERVAL 6 DAY));
+
+INSERT INTO online_attendance (event_id, user_id, first_seen, last_seen, seconds) VALUES
+(19, 9, DATE_SUB(NOW(), INTERVAL 4 DAY), DATE_SUB(NOW(), INTERVAL 4 DAY), 7000),
+(19, 10, DATE_SUB(NOW(), INTERVAL 4 DAY), DATE_SUB(NOW(), INTERVAL 4 DAY), 6100),
+(19, 11, DATE_SUB(NOW(), INTERVAL 4 DAY), DATE_SUB(NOW(), INTERVAL 4 DAY), 3000),
+(19, 13, DATE_SUB(NOW(), INTERVAL 4 DAY), DATE_SUB(NOW(), INTERVAL 4 DAY), 7200),
+(19, 17, DATE_SUB(NOW(), INTERVAL 4 DAY), DATE_SUB(NOW(), INTERVAL 4 DAY), 5600),
+(19, 24, DATE_SUB(NOW(), INTERVAL 4 DAY), DATE_SUB(NOW(), INTERVAL 4 DAY), 6800),
+(19, 26, DATE_SUB(NOW(), INTERVAL 4 DAY), DATE_SUB(NOW(), INTERVAL 4 DAY), 1200);
+
+INSERT INTO checkins (event_id, user_id, role, checked_at) VALUES
+(19, 9, 'participant', DATE_SUB(NOW(), INTERVAL 4 DAY)),
+(19, 10, 'participant', DATE_SUB(NOW(), INTERVAL 4 DAY)),
+(19, 11, 'participant', DATE_SUB(NOW(), INTERVAL 4 DAY)),
+(19, 13, 'participant', DATE_SUB(NOW(), INTERVAL 4 DAY)),
+(19, 17, 'participant', DATE_SUB(NOW(), INTERVAL 4 DAY)),
+(19, 24, 'participant', DATE_SUB(NOW(), INTERVAL 4 DAY)),
+(19, 26, 'participant', DATE_SUB(NOW(), INTERVAL 4 DAY));
+
+INSERT INTO cert_reviews (event_id, user_id, score, decision) VALUES
+(19, 9, 85, 'auto'), (19, 10, 72, 'auto'), (19, 11, 90, 'auto'), (19, 13, 55, 'auto'),
+(19, 24, 64, 'auto'), (19, 26, 40, 'auto');
+
+INSERT INTO event_materials (event_id, uploaded_by, title, kind, url, visibility, created_at) VALUES
+(18, 6, 'Docker install guide (do this before the workshop)', 'link', 'https://docs.docker.com/get-started/get-docker/', 'registered', DATE_SUB(NOW(), INTERVAL 2 DAY)),
+(19, 6, 'SQL basics: workshop handout', 'link', 'https://www.w3schools.com/sql/', 'registered', DATE_SUB(NOW(), INTERVAL 5 DAY)),
+(19, 6, 'Quiz answers and practice solutions', 'link', 'https://sqlbolt.com/', 'attended', DATE_SUB(NOW(), INTERVAL 3 DAY));
 
 -- Demo dates are relative to the day you import. Move any event that landed
 -- on the Bangladesh weekend (Friday = 6, Saturday = 7 in DAYOFWEEK) to Sunday.

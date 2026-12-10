@@ -8,6 +8,7 @@
  *   POST/PUT api/events.php                 save the draft and hold the room
  *   GET  api/approvals.php?preview=         who will approve               (feature 1)
  *   POST api/approvals.php {action:"submit"}
+ * Online events (feature 11) skip the room step and pick a stream instead.
  */
 require_once __DIR__ . '/../includes/init.php';
 require_role('organizer');
@@ -19,6 +20,11 @@ page_header('Plan an event', 'plan', ['plan.js']);
   <section class="eh-tile eh-stack" style="gap:12px">
     <div class="eh-label">Step 1 · The event</div>
     <h1 class="eh-h2" id="plan-title">Plan an event</h1>
+    <div class="eh-seg align-self-start" role="group" aria-label="Where">
+      <button type="button" class="is-on" data-mode="in_person" aria-pressed="true"><i class="bi bi-geo-alt"></i> In person</button>
+      <button type="button" data-mode="online" aria-pressed="false"><i class="bi bi-broadcast"></i> Online</button>
+    </div>
+    <input type="hidden" id="mode" name="mode" value="in_person">
     <div class="eh-field"><label for="title">Title</label><input id="title" name="title" class="eh-input" required><div class="eh-error" data-error-for="title"></div></div>
     <div class="eh-grid-2">
       <div class="eh-field"><label for="category">Type</label>
@@ -27,7 +33,7 @@ page_header('Plan an event', 'plan', ['plan.js']);
         <select id="length" class="eh-input"><option value="60">1 hour</option><option value="90">1.5 hours</option><option value="120" selected>2 hours</option><option value="180">3 hours</option><option value="240">4 hours</option></select></div>
       <div class="eh-field"><label for="target_department">For</label>
         <select id="target_department" name="target_department" class="eh-input"><option value="">All departments</option><option>CSE</option><option>EEE</option><option>BBA</option></select></div>
-      <div class="eh-field"><label for="seats">Seats</label><input id="seats" name="seats" type="number" min="1" value="60" class="eh-input"><div class="eh-error" data-error-for="seats"></div></div>
+      <div class="eh-field"><label for="seats" id="seats-label">Seats</label><input id="seats" name="seats" type="number" min="1" value="60" class="eh-input"><div class="eh-error" data-error-for="seats"></div></div>
       <div class="eh-field"><label for="target_sem_min">From semester</label><input id="target_sem_min" name="target_sem_min" type="number" min="1" max="12" value="1" class="eh-input"></div>
       <div class="eh-field"><label for="target_sem_max">To semester</label><input id="target_sem_max" name="target_sem_max" type="number" min="1" max="12" value="12" class="eh-input"><div class="eh-error" data-error-for="target_sem_max"></div></div>
     </div>
@@ -50,7 +56,20 @@ page_header('Plan an event', 'plan', ['plan.js']);
     </div>
   </section>
 
-  <section class="eh-tile eh-stack" style="gap:10px">
+  <section class="eh-tile eh-stack" style="gap:10px" id="online-tile" hidden>
+    <div class="eh-label">Step 3 · Stream</div>
+    <div class="eh-field"><label for="online_provider">How it is streamed</label>
+      <select id="online_provider" name="online_provider" class="eh-input">
+        <option value="youtube">YouTube live stream (free, any audience size)</option>
+        <?php if (in_array('jitsi', online_providers_available(), true)): ?><option value="jitsi">Video call in EventHub (Jitsi)</option><?php endif; ?>
+        <option value="link">Zoom / Google Meet / Teams link</option>
+      </select><div class="eh-error" data-error-for="online_provider"></div></div>
+    <div class="eh-field" id="meeting-field"><label for="meeting_url">Link (you can add it later)</label>
+      <input id="meeting_url" name="meeting_url" type="url" class="eh-input" placeholder="https://www.youtube.com/live/…"><div class="eh-error" data-error-for="meeting_url"></div></div>
+    <p class="small eh-muted m-0">Students with a place join from the online room in EventHub. Time spent watching counts towards their certificate.</p>
+  </section>
+
+  <section class="eh-tile eh-stack" style="gap:10px" id="room-tile">
     <div class="eh-label">Step 3 · Room</div>
     <div id="rooms" class="eh-stack" style="gap:8px"><p class="eh-empty">Pick a time to see free rooms.</p></div>
     <input type="hidden" id="venue_id" name="venue_id">

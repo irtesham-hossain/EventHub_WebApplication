@@ -79,7 +79,8 @@ function set_checkin_state(int $eventId, int $organizerId, string $state): array
         db()->prepare("UPDATE events SET checkin_state = 'closed', status = ? WHERE event_id = ?")->execute([$status, $eventId]);
         $issued = issue_certificates($eventId);     // feature 7
     }
-    return ['ok' => true, 'state' => $state, 'certificates' => $issued];
+    return ['ok' => true, 'state' => $state, 'certificates' => $issued,
+            'review' => ($e['cert_rule'] ?? 'checkin') === 'evaluated'];          // feature 10: organizer reviews first
 }
 
 /** Student types a code. Finds which open event it belongs to. */

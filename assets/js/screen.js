@@ -56,7 +56,9 @@ async function setState(action) {
     if (action === 'close' && !confirm('Close check-in? Everyone who checked in gets a certificate.')) return;
     try {
         const r = await Api.post('api/checkin.php', { action: action, event_id: Number($('#event').value) });
-        toast('success', action === 'open' ? 'Check-in is open.' : 'Closed. ' + r.certificates + ' certificates issued.');
+        toast('success', action === 'open' ? 'Check-in is open.'
+            : r.review ? 'Closed. This event reviews certificates first: open Certificates to issue them.'
+            : 'Closed. ' + r.certificates + ' certificates issued.');
         poll();
     } catch (e) { toast('danger', e.message); }
 }

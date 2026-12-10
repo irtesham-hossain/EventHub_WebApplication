@@ -10,10 +10,11 @@ require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/layout.php';
 
-// The eight features, one file each, so pages and APIs only call functions:
+// The features, one file each, so pages and APIs only call functions:
 //   approvals.php F1, venues.php F2, turnout.php F5      (Irtesham)
 //   timefinder.php F3, roster.php F4, recommend.php F8   (Maliha)
 //   checkin.php F6, records.php F7                       (Noman)
+//   materials.php F9, cert_review.php F10, live.php F11  (online workshops)
 // Every file that exists is loaded, so each member can push their own
 // feature without breaking the others.
 foreach (glob(__DIR__ . '/features/*.php') as $featureFile) {

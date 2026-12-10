@@ -43,6 +43,22 @@ docs/TEST_CASES.md  docs/TEAM.md
 ```
 `assets/vendor/` (Bootstrap) goes in with Irtesham's first push.
 
+## Features 9–11: not assigned yet
+
+Workshop materials (9), certificate evaluation (10) and online workshops (11). Pick an owner for each:
+
+```
+includes/features/materials.php    api/materials.php     organizer/materials.php    student/workshops.php
+assets/js/org-materials.js         assets/js/student-workshops.js   uploads/
+includes/features/cert_review.php  api/certificates.php  organizer/certificates.php  assets/js/org-certificates.js
+includes/features/live.php         api/live.php          live.php                   assets/js/live.js
+database/upgrade_online_workshops.sql
+```
+They also touched files owned by others: online mode in `api/events.php`, `includes/features/venues.php`,
+`approvals.php`, `turnout.php` (Irtesham); `timefinder.php`, `api/timefinder.php`, `plan.php/js`,
+`student-events.js`, `layout.php`, `app.css`, `ui.js` (Maliha); `records.php`, `checkin.php`, `screen.js`,
+`student-home.js` (Noman). Each owner should review those changes.
+
 ---
 
 ## Push order
