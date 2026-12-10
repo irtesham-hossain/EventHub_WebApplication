@@ -18,11 +18,32 @@ document.addEventListener('DOMContentLoaded', async () => {
         if ($('#start_time').value) { $('#end_time').value = addMinutes($('#start_time').value, Number($('#length').value)); loadRooms(); }
     });
     form.addEventListener('submit', save);
+    $$('[data-mode]').forEach((b) => b.addEventListener('click', () => { setMode(b.dataset.mode); findTimes(); }));
+    $('#online_provider').addEventListener('change', providerChanged);
     $('#send').addEventListener('click', send);
     if (eventId) await loadExisting();
     loadForecast();
     findTimes();
 });
+
+// ---- in person or online (feature 11) ----
+const isOnline = () => $('#mode').value === 'online';
+
+function setMode(mode) {
+    $('#mode').value = mode;
+    $$('[data-mode]').forEach((b) => { const on = b.dataset.mode === mode; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
+    $('#room-tile').hidden = mode === 'online';
+    $('#online-tile').hidden = mode !== 'online';
+    $('#seats-label').textContent = mode === 'online' ? 'Places' : 'Seats';
+    $('#save').textContent = mode === 'online' ? 'Save draft' : 'Save draft and hold the room';
+    if (mode === 'in_person') loadRooms();
+}
+
+function providerChanged() {
+    const p = $('#online_provider').value;
+    $('#meeting-field').hidden = p === 'jitsi';
+    $('#meeting_url').placeholder = p === 'youtube' ? 'https://www.youtube.com/live/…' : 'https://meet.google.com/…';
+}
 
 function addMinutes(t, m) {
     const [hh, mm] = t.split(':').map(Number);
@@ -38,7 +59,11 @@ async function loadExisting() {
         ['title', 'category', 'description', 'seats', 'event_date', 'start_time', 'end_time', 'target_sem_min', 'target_sem_max'].forEach((k) => { $('#' + k).value = ev[k] ?? ''; });
         $('#target_department').value = ev.target_department || '';
         $('#has_guest').checked = ev.has_guest;
-        $('#venue_id').value = ev.venue_id;
+        $('#venue_id').value = ev.venue_id || '';
+        $('#online_provider').value = ev.online_provider || 'youtube';
+        $('#meeting_url').value = ev.meeting_url || '';
+        providerChanged();
+        setMode(ev.mode || 'in_person');
         await loadRooms();
         await loadRoute();
     } catch (e) { toast('danger', e.message); }
@@ -50,6 +75,7 @@ async function findTimes() {
         dept: $('#target_department').value, sem_min: $('#target_sem_min').value, sem_max: $('#target_sem_max').value,
         length_min: $('#length').value, seats: $('#seats').value || 1, exclude: eventId
     });
+    if (isOnline()) p.set('online', '1');
     $('#slots').replaceChildren(h('span', { class: 'small' }, 'Searching class routines…'));
     try {
         const r = await Api.get('api/timefinder.php?' + p);
@@ -81,7 +107,7 @@ function pickSlot(s, btn) {
     $('#event_date').value = s.date;
     $('#start_time').value = s.start;
     $('#end_time').value = s.end;
-    $('#venue_id').value = s.room.venue_id;
+    if (!isOnline()) $('#venue_id').value = s.room.venue_id;
     loadRooms();
 }
 
@@ -89,7 +115,7 @@ function pickSlot(s, btn) {
 async function loadRooms() {
     const d = $('#event_date').value, s = $('#start_time').value, e = $('#end_time').value;
     const box = $('#rooms');
-    if (!d || !s || !e) return;
+    if (!d || !s || !e || isOnline()) return;
     try {
         const rooms = await Api.get('api/venues.php?suggest=1&' + new URLSearchParams({ date: d, start: s, end: e, seats: $('#seats').value || 1, exclude: eventId }));
         const chosen = Number($('#venue_id').value);
@@ -134,12 +160,12 @@ async function save(event) {
         eventId = ev.event_id;
         form.dataset.eventId = eventId;
         history.replaceState(null, '', '?id=' + eventId);
-        toast('success', 'Draft saved. ' + ev.venue + ' is held for you.');
+        toast('success', ev.mode === 'online' ? 'Draft saved. Online events need no room.' : 'Draft saved. ' + ev.venue + ' is held for you.');
         await loadRoute();
     } catch (e) {
         showErrors(form, e.errors);
         toast('danger', e.message);
-        if (e.status === 409 && e.data.rooms) $('#rooms').replaceChildren(...e.data.rooms.slice(0, 6).map(roomButton));
+        if (e.status === 409 && e.data && e.data.rooms) $('#rooms').replaceChildren(...e.data.rooms.slice(0, 6).map(roomButton));
     } finally { $('#save').disabled = false; }
 }
 

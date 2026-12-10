@@ -12,9 +12,10 @@ function nav_for_role(?string $role): array
 {
     return match ($role) {
         'student'   => ['home' => ['Home', 'student/home.php'], 'events' => ['Events', 'student/events.php'],
-                        'record' => ['My record', 'student/record.php']],
+                        'workshops' => ['My workshops', 'student/workshops.php'], 'record' => ['My record', 'student/record.php']],
         'organizer' => ['events' => ['My events', 'organizer/events.php'], 'plan' => ['Plan event', 'organizer/plan.php'],
-                        'roster' => ['Volunteers', 'organizer/roster.php'], 'screen' => ['Check-in screen', 'organizer/screen.php']],
+                        'roster' => ['Volunteers', 'organizer/roster.php'], 'screen' => ['Check-in screen', 'organizer/screen.php'],
+                        'materials' => ['Materials', 'organizer/materials.php'], 'certificates' => ['Certificates', 'organizer/certificates.php']],
         'approver'  => ['queue' => ['Waiting for me', 'approver/queue.php']],
         'admin'     => ['setup' => ['Setup', 'admin/setup.php'], 'queue' => ['Approvals', 'approver/queue.php']],
         default     => [],

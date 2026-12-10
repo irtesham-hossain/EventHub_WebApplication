@@ -72,7 +72,9 @@ function build_route(array $event): array
 function approval_prechecks(array $event): array
 {
     $problems = [];
-    if (empty($event['venue_id'])) {
+    if (($event['mode'] ?? '') === 'online') {
+        // Online (feature 11): no room needed.
+    } elseif (empty($event['venue_id'])) {
         $problems[] = 'Book a room first.';
     } elseif ($c = venue_clash((int)$event['venue_id'], $event['event_date'], $event['start_time'], $event['end_time'], (int)$event['event_id'])) {
         $problems[] = 'The room clashes with "' . $c['title'] . '".';
@@ -220,7 +222,7 @@ function decide_step(int $stepId, array $user, string $decision, string $note): 
 function approval_queue(array $user): array
 {
     $rows = db()->query("SELECT s.*, e.title, e.event_date, e.start_time, e.end_time, e.seats, e.reg_limit,
-                                e.has_guest, e.category, e.organizer_id, e.venue_id, e.description,
+                                e.has_guest, e.category, e.organizer_id, e.venue_id, e.description, e.mode, e.online_provider,
                                 v.name AS venue_name, u.club_name, u.advisor_id
                          FROM approval_steps s
                          JOIN events e ON e.event_id = s.event_id
@@ -235,7 +237,9 @@ function approval_queue(array $user): array
         $left = strtotime($r['due_at']) - time();
         $checks = [];
         $clash = $r['venue_id'] ? venue_clash((int)$r['venue_id'], $r['event_date'], $r['start_time'], $r['end_time'], (int)$r['event_id']) : null;
-        $checks[] = ['ok' => $r['venue_id'] && !$clash, 'text' => $r['venue_id'] ? ($clash ? 'Room clash with ' . $clash['title'] : 'Room booked, no clash') : 'No room booked'];
+        $checks[] = $r['mode'] === 'online'
+            ? ['ok' => true, 'text' => 'Online event (' . ($r['online_provider'] ?: 'stream') . '), no room needed']
+            : ['ok' => $r['venue_id'] && !$clash, 'text' => $r['venue_id'] ? ($clash ? 'Room clash with ' . $clash['title'] : 'Room booked, no clash') : 'No room booked'];
         $days = (int)floor((strtotime($r['event_date']) - strtotime('today')) / 86400);
         $checks[] = ['ok' => $days >= MIN_LEAD_DAYS, 'text' => "Event is $days days away (needs " . MIN_LEAD_DAYS . ')'];
         $checks[] = ['ok' => true, 'text' => 'Seat limit ' . $r['reg_limit'] . ' for ' . $r['seats'] . ' seats (turnout forecast)'];
@@ -247,7 +251,7 @@ function approval_queue(array $user): array
             'club' => $r['club_name'], 'category' => $r['category'], 'description' => $r['description'],
             'date' => $r['event_date'], 'date_label' => fmt_date($r['event_date']),
             'time' => fmt_time($r['start_time']) . '–' . fmt_time($r['end_time']),
-            'venue' => $r['venue_name'], 'seats' => (int)$r['seats'], 'reg_limit' => (int)$r['reg_limit'],
+            'venue' => $r['mode'] === 'online' ? 'Online' : $r['venue_name'], 'seats' => (int)$r['seats'], 'reg_limit' => (int)$r['reg_limit'],
             'has_guest' => (bool)$r['has_guest'], 'reason' => $r['reason'],
             'due_at' => $r['due_at'], 'hours_left' => (int)round($left / 3600), 'overdue' => $left < 0,
             'escalated' => (bool)$r['escalated_at'], 'checks' => $checks, 'route' => $route->fetchAll(),

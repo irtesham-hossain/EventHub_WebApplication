@@ -35,6 +35,20 @@ Fill in the Result column.
 | T28 | Admin | Delete a venue that events used | Deactivated instead of deleted | |
 | T29 | Admin | Add a rule "seats ≥ 100 → Facilities" | New events of 100+ seats get a Facilities step | |
 | T30 | Admin | Import a routine CSV line with day "Funday" | Nothing imported; line number shown | |
+| T31 | F9 | Organizer → Materials → upload a PDF to "Online: Docker in one afternoon" as "Attended only" | Listed with size; registered students who have not attended see it locked | |
+| T32 | F9 | Upload `evil.html`, or a text file renamed to `.png` | Refused: type not allowed / not a real image | |
+| T33 | F9 | As a student not registered for the event, open `api/materials.php?download=<id>` | 403 "Register for the event to open this." | |
+| T34 | F9 | Student (registered) → My workshops | Materials per event; attended-only items locked until attended | |
+| T35 | F11 | Organizer → Plan event → Online | Room step replaced by Stream; best-time slots say "Online"; draft saves with no room | |
+| T36 | F11 | Student without a place opens `live.php?event_id=18` | Sent home with "Register for the event to join the online room." | |
+| T37 | F11 | Registered student in the open room plays the video for 2 minutes | "You: 2 min"; host's "Who is here" shows them; a check-in row is created | |
+| T38 | F11 | Pause the video (or close the tab) for 5 minutes, then play again | The paused time is not counted | |
+| T39 | F11 | Send 7 chat messages within 30 seconds; send `<b>hi</b>` | 7th refused (429); the tags show as text | |
+| T40 | F10 | Organizer → Certificates → "Online: SQL basics workshop" | 3 of 8 qualify, each row with its reason (attendance %, missing or low score) | |
+| T41 | F10 | Paste `2420105, 70` and `2420999 50` | One saved; the unknown id is reported with its line number | |
+| T42 | F10 | Hold back a qualifying student with no note | Refused: a reason is required | |
+| T43 | F10 | Issue certificates, then check one code on `/verify.php`; revoke it and check again | Valid, then "No certificate has this code" | |
+| T44 | F10 | Close check-in of an event on the "review first" rule | No certificates issued; organizer told to review | |
 
 ## Testing T8 on real MySQL
 

@@ -134,7 +134,9 @@ function best_times(array $p): array
         }
         $start = from_minutes($c['start']);
         $end = from_minutes($c['end']);
-        $rooms = venue_suggest($c['date'], $start, $end, $seats, (int)($p['exclude'] ?? 0));
+        // Online events (feature 11) need no room; in person, the slot needs a free one.
+        $rooms = !empty($p['online']) ? [['venue_id' => 0, 'name' => 'Online', 'status' => 'best']]
+               : venue_suggest($c['date'], $start, $end, $seats, (int)($p['exclude'] ?? 0));
         if (!$rooms || $rooms[0]['status'] !== 'best') {
             continue;
         }

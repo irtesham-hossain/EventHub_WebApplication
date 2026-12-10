@@ -2,7 +2,7 @@
    EventHub · fetch() wrapper for the REST API          owner: Irtesham Hossain
 
    Every page calls the API through Api.get/post/put/del. For each request it:
-     1. turns the body object into JSON
+     1. turns the body object into JSON (a FormData upload is sent as it is)
      2. adds the CSRF token header to POST, PUT and DELETE
      3. reads the JSON answer and throws an Error when the status is not 2xx
         (error.status = HTTP code, error.errors = messages per field)
@@ -11,7 +11,9 @@
 const Api = (function () {
     async function request(method, path, body) {
         const options = { method: method, headers: { 'Accept': 'application/json' }, credentials: 'same-origin' };
-        if (body !== undefined) {
+        if (body instanceof FormData) {
+            options.body = body;            // file upload: the browser sets the multipart header itself
+        } else if (body !== undefined) {
             options.headers['Content-Type'] = 'application/json';
             options.body = JSON.stringify(body);
         }
@@ -34,6 +36,7 @@ const Api = (function () {
         get: (path) => request('GET', path),
         post: (path, body) => request('POST', path, body || {}),
         put: (path, body) => request('PUT', path, body || {}),
-        del: (path) => request('DELETE', path)
+        del: (path) => request('DELETE', path),
+        upload: (path, formData) => request('POST', path, formData)
     };
 })();

@@ -35,6 +35,9 @@ function validate_event(array $in, int $eventId): array
         'venue_id' => (int)($in['venue_id'] ?? 0),
         'seats' => filter_var($in['seats'] ?? null, FILTER_VALIDATE_INT),
         'has_guest' => !empty($in['has_guest']) ? 1 : 0,
+        'mode' => ($in['mode'] ?? '') === 'online' ? 'online' : 'in_person',                  // feature 11
+        'online_provider' => null,
+        'meeting_url' => null,
     ];
     if (mb_strlen($f['title']) < 3 || mb_strlen($f['title']) > 150) $err['title'] = 'Give the event a title (3 to 150 characters).';
     if (!in_array($f['category'], CATEGORIES, true)) $err['category'] = 'Pick a type.';
@@ -45,8 +48,14 @@ function validate_event(array $in, int $eventId): array
     if ($f['start_time'] && $f['end_time'] && $f['end_time'] <= $f['start_time']) $err['end_time'] = 'The end time must be after the start.';
     if ($f['seats'] === false || $f['seats'] < 1 || $f['seats'] > 2000) $err['seats'] = 'Seats must be a whole number from 1 to 2000.';
 
-    $venue = $f['venue_id'] ? venue_find($f['venue_id']) : null;
-    if (!$venue || (!$venue['is_active'] && !$eventId)) {
+    if ($f['mode'] === 'online') {
+        // Online: no room to book; the stream address can be added later in the live room.
+        $f['venue_id'] = null;
+        $f['online_provider'] = (string)($in['online_provider'] ?? 'youtube');
+        $url = trim((string)($in['meeting_url'] ?? ''));
+        $err += validate_online($f['online_provider'], $url);
+        $f['meeting_url'] = $f['online_provider'] === 'jitsi' ? null : ($url ?: null);
+    } elseif (!($venue = $f['venue_id'] ? venue_find($f['venue_id']) : null) || (!$venue['is_active'] && !$eventId)) {
         $err['venue_id'] = 'Pick a room.';
     } elseif (!isset($err['seats']) && $f['seats'] > (int)$venue['capacity']) {
         $err['seats'] = $venue['name'] . ' holds only ' . $venue['capacity'] . ' people.';
@@ -79,7 +88,9 @@ function organizer_event_json(array $e): array
         'event_date' => $e['event_date'], 'date_label' => fmt_date($e['event_date']),
         'start_time' => substr($e['start_time'], 0, 5), 'end_time' => substr($e['end_time'], 0, 5),
         'time' => fmt_time($e['start_time']) . '–' . fmt_time($e['end_time']),
-        'venue_id' => (int)$e['venue_id'], 'venue' => $e['venue_name'], 'seats' => (int)$e['seats'],
+        'venue_id' => (int)$e['venue_id'], 'venue' => $e['mode'] === 'online' ? 'Online' : $e['venue_name'], 'seats' => (int)$e['seats'],
+        'mode' => $e['mode'], 'online_provider' => $e['online_provider'], 'meeting_url' => $e['meeting_url'],
+        'cert_rule' => $e['cert_rule'],
         'reg_limit' => (int)$e['reg_limit'], 'forecast_rate' => (float)$e['forecast_rate'], 'has_guest' => (bool)$e['has_guest'],
         'checkin_state' => $e['checkin_state'], 'counts' => event_counts((int)$e['event_id']), 'route' => $route->fetchAll(),
     ];
@@ -134,6 +145,10 @@ switch (api_method()) {
             api_error('Please fix the highlighted fields.', 422, $err);
         }
         $r = save_event_locked($f, 0, (int)$me['user_id']);                // feature 2
+        if ($r['ok'] && $f['mode'] === 'online') {
+            // Online attendance is measured, so default to reviewing certificates (feature 10).
+            db()->prepare("UPDATE events SET cert_rule = 'evaluated' WHERE event_id = ?")->execute([$r['event_id']]);
+        }
         if (!$r['ok']) {
             api_json(['message' => 'That room is taken: "' . $r['clash']['title'] . '" from ' . fmt_time($r['clash']['start_time'])
                       . ' to ' . fmt_time($r['clash']['end_time']) . '.',

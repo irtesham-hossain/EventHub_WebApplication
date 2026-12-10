@@ -42,7 +42,8 @@ function card(ev) {
     }
     return h('article', { class: 'eh-tile eh-card' },
         h('div', { class: 'd-flex justify-content-between align-items-start gap-2' },
-            h('div', { class: 'eh-date' }, ev.day, h('small', {}, ' ' + ev.month)), h('span', { class: 'eh-tag' }, ev.category)),
+            h('div', { class: 'eh-date' }, ev.day, h('small', {}, ' ' + ev.month)),
+            h('span', { class: 'd-flex gap-1' }, ev.online ? h('span', { class: 'eh-tag eh-tag--blue' }, 'Online') : null, h('span', { class: 'eh-tag' }, ev.category))),
         h('h3', { class: 'h5 fw-bold m-0' }, ev.title),
         h('div', { class: 'small eh-muted' }, ev.time + ' · ' + ev.venue + ' · ' + ev.club),
         ev.fits ? h('div', { class: 'small fw-semibold', style: 'color:#15803D' }, '✓ You have no class at this time')
@@ -50,6 +51,11 @@ function card(ev) {
         h('div', { class: 'eh-bar', role: 'img', 'aria-label': pct + '% of places taken' }, h('span', { style: 'width:' + pct + '%;background:' + barColor })),
         h('div', { class: 'small fw-semibold eh-muted' }, seatText(ev)),
         ev.has_shifts ? h('button', { class: 'eh-btn eh-btn--sm eh-btn--mint', onclick: () => openShifts(ev) }, 'Volunteer for a shift') : null,
+        ev.my_status === 'registered' && (ev.online || ev.materials)
+            ? h('div', { class: 'eh-row' },
+                ev.online ? h('a', { class: 'eh-btn eh-btn--sm eh-btn--blue', href: document.body.dataset.baseUrl + '/live.php?event_id=' + ev.event_id }, icon('play-circle'), ' Online room') : null,
+                ev.materials ? h('a', { class: 'eh-btn eh-btn--sm', href: document.body.dataset.baseUrl + '/student/workshops.php?event_id=' + ev.event_id }, icon('folder2-open'), ' Materials (' + ev.materials + ')') : null)
+            : null,
         action);
 }
 

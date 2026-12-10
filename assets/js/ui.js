@@ -76,3 +76,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }).catch(() => {});
 });
+
+/** One workshop material as a row (feature 9), shared by the room and My workshops. */
+function materialRow(m) {
+    const base = document.body.dataset.baseUrl;
+    if (m.locked) {
+        return h('div', { class: 'eh-file is-locked' }, icon('lock'),
+            h('span', {}, h('b', {}, m.title), h('br'), h('small', { class: 'eh-muted' }, m.lock_reason)));
+    }
+    const href = m.kind === 'link' ? m.url : base + '/api/materials.php?download=' + m.material_id;
+    return h('a', { class: 'eh-file', href: href, target: m.kind === 'link' ? '_blank' : null, rel: 'noopener noreferrer', style: 'color:inherit' },
+        icon(m.kind === 'link' ? 'link-45deg' : 'download'),
+        h('span', { style: 'min-width:0' }, h('b', {}, m.title), h('br'),
+            h('small', { class: 'eh-muted' }, m.kind === 'link' ? 'Opens a link' : m.file_name + ' · ' + m.size_label)));
+}

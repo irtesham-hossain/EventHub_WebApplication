@@ -45,7 +45,33 @@ config_default('CATEGORY_CAPS', [
     'Workshop' => 10, 'Seminar' => 10, 'Competition' => 8, 'Cultural' => 8, 'Volunteering' => 8,
 ]);
 
-config_default('SHOW_ERRORS', true);          // set false on a live server
+// F9: workshop materials. Files are kept outside the public folders' reach
+// (uploads/.htaccess denies direct access) and served by api/materials.php.
+config_default('UPLOAD_DIR', __DIR__ . '/../uploads/materials');
+config_default('MAX_UPLOAD_MB', 10);          // keep at or below PHP's upload_max_filesize
+config_default('MATERIAL_TYPES', [            // allowed extension => type sent to the browser
+    'pdf' => 'application/pdf', 'ppt' => 'application/vnd.ms-powerpoint',
+    'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'doc' => 'application/msword', 'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'xls' => 'application/vnd.ms-excel', 'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'csv' => 'text/csv', 'txt' => 'text/plain', 'md' => 'text/plain', 'zip' => 'application/zip',
+    'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg',
+    'ipynb' => 'application/json', 'py' => 'text/plain', 'java' => 'text/plain', 'c' => 'text/plain',
+    'cpp' => 'text/plain', 'sql' => 'text/plain',
+]);
+
+// F11: online live room
+config_default('LIVE_OPEN_EARLY_MIN', 15);    // students may enter this long before the start
+config_default('LIVE_CLOSE_LATE_MIN', 30);    // and stay this long after the end
+config_default('LIVE_BEAT_SECONDS', 30);      // the room page reports attendance this often
+// Jitsi video calls are optional. Leave JITSI_DOMAIN empty to offer only YouTube and meeting links.
+// meet.jit.si no longer allows embedding; use JaaS (8x8.vc, free up to 25 users a month) or your own Jitsi server.
+config_default('JITSI_DOMAIN', '');           // e.g. '8x8.vc' for JaaS, or 'meet.yourclub.org'
+config_default('JAAS_APP_ID', '');            // JaaS only: vpaas-magic-cookie-...
+config_default('JAAS_KEY_ID', '');            // JaaS only: the API key id (kid), vpaas-magic-cookie-.../abc123
+config_default('JAAS_PRIVATE_KEY_FILE', '');  // JaaS only: path to the downloaded private key (.pk), outside the web root
+
+config_default('SHOW_ERRORS', true);         // set false on a live server
 config_default('DEMO_LOGINS', true);          // shows demo accounts on the login page
 
 date_default_timezone_set('Asia/Dhaka');

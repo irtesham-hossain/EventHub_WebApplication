@@ -182,7 +182,10 @@ function event_card(array $e, array $counts, int $userId): array
     $hasShifts->execute([$e['event_id']]);
     return [
         'event_id' => (int)$e['event_id'], 'title' => $e['title'], 'category' => $e['category'],
-        'description' => $e['description'], 'club' => $e['club_name'] ?? '', 'venue' => $e['venue_name'] ?? '',
+        'description' => $e['description'], 'club' => $e['club_name'] ?? '',
+        'venue' => ($e['mode'] ?? '') === 'online' ? 'Online' : ($e['venue_name'] ?? ''),
+        'online' => ($e['mode'] ?? '') === 'online',                                             // feature 11
+        'materials' => event_material_count((int)$e['event_id']),                                  // feature 9
         'date' => $e['event_date'], 'day' => date('d', strtotime($e['event_date'])),
         'month' => strtoupper(date('M D', strtotime($e['event_date']))),
         'time' => fmt_time($e['start_time']) . '–' . fmt_time($e['end_time']),

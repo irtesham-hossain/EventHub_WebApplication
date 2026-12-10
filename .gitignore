@@ -5,3 +5,6 @@ config/config.local.php
 .idea/
 .DS_Store
 Thumbs.db
+# Uploaded workshop materials (feature 9)
+uploads/materials/*
+!uploads/materials/.gitkeep
