@@ -55,7 +55,6 @@ page_header($c ? 'Certificate · ' . $c['name'] : 'Certificate not found', '', [
         <div class="eh-cert__issuer">
           <span>Digitally issued by</span>
           <b><?= e($c['club']) ?></b>
-          <?php if ($c['advisor']): ?><span>Faculty advisor: <?= e($c['advisor']) ?></span><?php endif; ?>
           <span>through EventHub. No signature is needed: scan the QR code to check it is genuine.</span>
         </div>
         <div class="eh-cert__qr">
