@@ -136,6 +136,9 @@ eventhub/
 - Session ID regenerated on login.
 - Uploaded files: allowed types only, size limit, random names without extensions, a folder
   the web server will not serve, and downloads only through an access check (sent as attachments, `nosniff`).
+- Certificates: `certificate.php?code=` prints an A4 certificate in the club's name with a QR code
+  that opens `verify.php` for that code (no signatures: it is digitally issued). The QR is drawn in the browser (`assets/vendor/qrcode`, MIT),
+  so the code is never sent to an outside QR service. A revoked code stops verifying.
 - Online rooms: only people with a place can enter; Jitsi room names are signed with the event secret.
 
 ---

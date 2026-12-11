@@ -127,3 +127,32 @@ function verify_certificate(string $code): ?array
     return $r ? ['name' => $r['name'], 'event' => $r['title'], 'club' => $r['club_name'], 'date' => fmt_date($r['event_date']),
                  'role' => ucfirst($r['role']), 'hours' => (float)$r['hours'], 'code' => $r['code']] : null;
 }
+
+/**
+ * Everything printed on a certificate, or null if the code is unknown (or revoked).
+ * Public, like verify_certificate(): the random code is what proves it.
+ */
+function certificate_document(string $code): ?array
+{
+    $s = db()->prepare('SELECT c.*, u.name, u.email, u.department, e.title, e.event_date, e.start_time, e.end_time,
+                               e.mode, v.name AS venue_name, o.club_name, o.name AS org_name
+                        FROM certificates c JOIN users u ON u.user_id = c.user_id JOIN events e ON e.event_id = c.event_id
+                        JOIN users o ON o.user_id = e.organizer_id
+                        LEFT JOIN venues v ON v.venue_id = e.venue_id WHERE c.code = ?');
+    $s->execute([strtoupper(trim($code))]);
+    $r = $s->fetch();
+    if (!$r) {
+        return null;
+    }
+    return [
+        'code' => $r['code'], 'name' => $r['name'], 'student_id' => strstr($r['email'], '@', true) ?: '',
+        'department' => $r['department'], 'role' => $r['role'], 'category' => $r['category'], 'hours' => (float)$r['hours'],
+        'event' => $r['title'], 'date' => date('j F Y', strtotime($r['event_date'])),
+        'time' => fmt_time($r['start_time']) . '–' . fmt_time($r['end_time']),
+        'place' => ($r['mode'] ?? '') === 'online' ? 'Online' : ($r['venue_name'] ?: ''),
+        'club' => $r['club_name'] ?: $r['org_name'],
+        'issued' => date('j F Y', strtotime($r['issued_at'])),
+        'verify_url' => url('verify.php?code=' . rawurlencode($r['code'])),
+    ];
+}
+

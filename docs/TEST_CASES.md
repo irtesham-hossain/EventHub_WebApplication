@@ -48,6 +48,8 @@ Fill in the Result column.
 | T41 | F10 | Paste `2420105, 70` and `2420999 50` | One saved; the unknown id is reported with its line number | |
 | T42 | F10 | Hold back a qualifying student with no note | Refused: a reason is required | |
 | T43 | F10 | Issue certificates, then check one code on `/verify.php`; revoke it and check again | Valid, then "No certificate has this code" | |
+| T45 | F7 | Student → My record → click a certificate → Print or save as PDF | One A4 landscape page "digitally issued by" the club, with hours and a QR code, no signature lines | |
+| T46 | F7 | Scan the QR code with a phone | Opens the verify page, which shows "Valid certificate" for that student | |
 | T44 | F10 | Close check-in of an event on the "review first" rule | No certificates issued; organizer told to review | |
 
 ## Testing T8 on real MySQL

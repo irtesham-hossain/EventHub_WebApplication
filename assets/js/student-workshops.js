@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 function certLine(c) {
     if (!c) return null;
     if (c.state === 'issued') {
-        return h('a', { class: 'eh-tag eh-tag--ok align-self-start', href: document.body.dataset.baseUrl + '/verify.php?code=' + encodeURIComponent(c.code) },
+        return h('a', { class: 'eh-tag eh-tag--ok align-self-start', href: document.body.dataset.baseUrl + '/certificate.php?code=' + encodeURIComponent(c.code) },
             'Certificate ' + c.code);
     }
     if (c.state === 'review') return h('div', { class: 'small fw-semibold' }, 'Certificate: waiting for the organizer\'s review');
