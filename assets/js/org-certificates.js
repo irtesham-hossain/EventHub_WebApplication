@@ -75,7 +75,7 @@ function row(p) {
             h('small', { class: 'eh-muted' }, p.reason)),
         h('td', {}, decision),
         h('td', {}, p.code
-            ? h('span', {}, h('a', { href: document.body.dataset.baseUrl + '/verify.php?code=' + encodeURIComponent(p.code), target: '_blank', class: 'small fw-semibold' }, p.code),
+            ? h('span', {}, h('a', { href: document.body.dataset.baseUrl + '/certificate.php?code=' + encodeURIComponent(p.code), target: '_blank', class: 'small fw-semibold' }, p.code),
                 ' ', h('button', { type: 'button', class: 'eh-btn eh-btn--sm', onclick: () => revoke(p) }, 'Revoke'))
             : h('span', { class: 'small eh-muted' }, p.eligible ? 'Not issued yet' : '–')));
 }

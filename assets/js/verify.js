@@ -15,7 +15,8 @@ async function check() {
         out.replaceChildren(h('div', { class: 'eh-alert eh-alert--success' },
             h('div', { class: 'eh-h3 mb-1' }, '✓ Valid certificate'),
             h('div', {}, r.name + ' · ' + r.role), h('div', {}, r.event + ' by ' + r.club),
-            h('div', {}, r.date + ' · ' + r.hours + ' verified hours')));
+            h('div', {}, r.date + ' · ' + r.hours + ' verified hours'),
+            h('a', { class: 'eh-btn eh-btn--sm eh-btn--dark mt-2', href: document.body.dataset.baseUrl + '/certificate.php?code=' + encodeURIComponent(r.code) }, 'View certificate')));
     } catch (e) {
         out.replaceChildren(h('div', { class: 'eh-alert eh-alert--danger' }, e.status === 404 ? 'No certificate has this code.' : e.message));
     }

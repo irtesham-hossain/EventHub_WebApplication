@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             h('span', {}, h('b', {}, t.title), ' · ' + t.role), h('b', {}, '+' + t.hours + ' h')))
             : [h('p', { class: 'eh-empty' }, 'No verified events yet. Check in at an event to start your record.')]));
         $('#certs').replaceChildren(...(r.certificates.length ? r.certificates.map((c) => h('a', {
-            href: document.body.dataset.baseUrl + '/verify.php?code=' + encodeURIComponent(c.code),
+            href: document.body.dataset.baseUrl + '/certificate.php?code=' + encodeURIComponent(c.code),
             style: 'display:block;padding:14px;border-radius:16px;background:#1F1F24;color:#fff'
         }, h('b', { class: 'd-block small' }, c.title), h('span', { style: 'font-family:var(--display);font-size:12px;color:#B6F0CF;letter-spacing:.05em' }, c.code)))
             : [h('p', { class: 'eh-empty', style: 'color:#B8BCC8' }, 'None yet.')]));
