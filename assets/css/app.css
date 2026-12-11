@@ -221,9 +221,8 @@ a:hover { color: var(--cobalt); }
 .eh-cert__text { font-size: 1.6cqi; margin: 1.2cqi 0 0; max-width: 70cqi; line-height: 1.5; }
 .eh-cert__event { font-family: var(--display); font-weight: 700; font-size: 3cqi; margin: .6cqi 0 0; }
 .eh-cert__foot { display: flex; align-items: flex-end; gap: 4cqi; }
-.eh-cert__sign { display: flex; flex-direction: column; font-size: 1.3cqi; min-width: 20cqi; }
-.eh-cert__sign span, .eh-cert__qr span { color: var(--muted); font-size: 1.1cqi; }
-.eh-cert__line { border-top: 1.5px solid var(--ink); margin-bottom: .6cqi; }
+.eh-cert__issuer { display: flex; flex-direction: column; font-size: 1.4cqi; max-width: 42cqi; gap: .2cqi; }
+.eh-cert__issuer span, .eh-cert__qr span { color: var(--muted); font-size: 1.1cqi; }
 .eh-cert__qr { margin-left: auto; display: flex; align-items: flex-end; gap: 1.4cqi; text-align: right; }
 .eh-cert__qr > div:last-child { display: flex; flex-direction: column; font-size: 1.3cqi; }
 .eh-cert__qr b { font-family: var(--display); letter-spacing: .04em; }
